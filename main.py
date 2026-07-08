@@ -45,6 +45,7 @@ for image_path in reference_path.glob("*"):
         continue
 
     img = cv2.imread(str(image_path))
+    img = cv2.flip(img, 1)  # Flip horizontally for webcam
 
     if img is None:
         print(f"[WARN] Could not load {image_path}")
@@ -90,6 +91,7 @@ while True:
     if not ret:
         break
 
+    frame = cv2.flip(frame, 1)  # Flip horizontally for webcam  
     faces = app.get(frame)
 
     for face in faces:
