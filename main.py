@@ -66,8 +66,8 @@ args = parse_args()
 # InsightFace
 # -----------------------------
 app = insightface.app.FaceAnalysis(
-    name='buffalo_l'
-    # name='antelopev2'
+    # name='buffalo_l'
+    name='antelopev2'
 )
 
 app.prepare(
