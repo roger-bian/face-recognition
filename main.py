@@ -1,5 +1,4 @@
 import argparse
-import re
 from pathlib import Path
 
 import cv2
@@ -215,6 +214,7 @@ while True:
     if writer is not None:
         writer.write(frame)
 
+    cv2.namedWindow("Face Recognition", cv2.WINDOW_NORMAL)
     cv2.imshow("Face Recognition", frame)
 
     if cv2.waitKey(1) == 27:  # ESC
