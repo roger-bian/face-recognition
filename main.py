@@ -1,4 +1,5 @@
 import argparse
+import time
 from pathlib import Path
 
 import cv2
@@ -26,6 +27,17 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=0,
         help="Camera index to use when --source webcam is selected",
+    )
+    parser.add_argument(
+        "--record",
+        action="store_true",
+        help="Record the first 30 seconds of webcam input to an MP4 file",
+    )
+    parser.add_argument(
+        "--record-output",
+        type=str,
+        default="webcam_recording.mp4",
+        help="Output path for the webcam recording when --record is used",
     )
     return parser.parse_args()
 
@@ -60,6 +72,9 @@ def get_person_name_from_filename(image_path: Path) -> str:
     return name
 
 args = parse_args()
+
+if args.record and args.video:
+    raise ValueError("--record can only be used with webcam input")
 
 # -----------------------------
 # InsightFace
@@ -136,6 +151,8 @@ print(f"\nLoaded {len(known_faces)} reference people with {reference_count} tota
 
 cap = create_capture(args)
 writer = None
+start_time = None
+recording = False
 
 if args.video:
     output_path = get_output_video_path(args.video)
@@ -149,12 +166,31 @@ if args.video:
         raise RuntimeError(f"Could not create output video writer for {output_path}")
 
     print(f"[INFO] Writing processed video to {output_path}")
+elif args.record:
+    output_path = Path(args.record_output)
+    fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
+    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    fourcc = getattr(cv2, "VideoWriter_fourcc")(*"mp4v")  # type: ignore[attr-defined]
+    writer = cv2.VideoWriter(str(output_path), fourcc, fps, (width, height))
+
+    if not writer.isOpened():
+        raise RuntimeError(f"Could not create output video writer for {output_path}")
+
+    start_time = time.perf_counter()
+    recording = True
+    print(f"[INFO] Recording first 30 seconds of webcam to {output_path}")
 
 while True:
     ret, frame = cap.read()
 
     if not ret:
         break
+
+    if start_time is not None:
+        elapsed = time.perf_counter() - start_time
+        if elapsed >= 30.0:
+            recording = False
 
     if not args.video:
         frame = cv2.flip(frame, 1)  # Flip horizontally for webcam
@@ -210,9 +246,25 @@ while True:
             color,
             2,
         )
+        
+        if recording:
+            cv2.putText(
+                frame,
+                "Recording...",
+                (10, 30),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                1.0,
+                (0, 0, 255),
+                2,
+            )
 
     if writer is not None:
-        writer.write(frame)
+        if args.record and not recording:
+            print(f"[INFO] Finished recording webcam.")
+            writer.release()
+            writer = None
+        else:
+            writer.write(frame)
 
     cv2.namedWindow("Face Recognition", cv2.WINDOW_NORMAL)
     cv2.imshow("Face Recognition", frame)
