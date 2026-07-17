@@ -6,9 +6,6 @@ import cv2
 import numpy as np
 import insightface
 
-# -----------------------------
-# Configuration
-# -----------------------------
 
 REFERENCE_DIR = "reference"
 THRESHOLD = 0.50
